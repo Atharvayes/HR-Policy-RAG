@@ -7,7 +7,7 @@ from evaluation.evaluation_metrics import ALL_METRICS
 def main():
 
     print("\n===================================")
-    print("   MIDDLE-EARTH RAG EVALUATION")
+    print("    RAG EVALUATION")
     print("===================================\n")
 
     # Initialize RAG pipeline once

@@ -13,7 +13,7 @@ class Retriever:
     def __init__(
         self,
         persist_directory="chroma_db",
-        collection_name="tolkien_knowledge",
+        collection_name="HR_knowledge_base",
         chunks_path="data/chunks/semantic_chunks.jsonl",
         min_similarity=None,
         reranker_model="cross-encoder/ms-marco-MiniLM-L-6-v2"

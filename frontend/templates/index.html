@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -6,83 +5,119 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Middle-earth AI</title>
+    <meta name="theme-color" content="#0b1120">
 
+    <meta name="description"
+          content="Nexora Technologies HR Policy Assistant — Get answers to employee policy questions using an AI-powered knowledge assistant.">
+
+    <title>Nexora | HR Policy Assistant</title>
+
+    <!-- Main Stylesheet -->
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
 
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
 
+    <!-- Font Awesome -->
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
 </head>
 
 <body>
 
 <div class="app-container">
 
-    <!-- SIDEBAR -->
+    <!-- =====================================
+         SIDEBAR
+    ====================================== -->
+
     <aside class="sidebar" id="sidebar">
+
+        <!-- Sidebar Header -->
 
         <div class="sidebar-header">
 
             <div class="brand">
+
                 <div class="brand-icon">
-                    <i class="fa-solid fa-ring"></i>
+                    <i class="fa-solid fa-building"></i>
                 </div>
 
                 <div>
-                    <h2>Middle-earth</h2>
-                    <span>KNOWLEDGE ARCHIVE</span>
+                    <h2>Nexora</h2>
+                    <span>HR KNOWLEDGE HUB</span>
                 </div>
+
             </div>
 
             <button class="icon-button mobile-close"
-                    id="closeSidebar">
+                    id="closeSidebar"
+                    aria-label="Close sidebar">
+
                 <i class="fa-solid fa-xmark"></i>
+
             </button>
 
         </div>
 
+
+        <!-- New Conversation -->
+
         <button class="new-chat-button" id="newChatButton">
+
             <i class="fa-solid fa-plus"></i>
+
             <span>New Conversation</span>
+
         </button>
+
+
+        <!-- Chat History -->
 
         <div class="sidebar-section">
 
-            <p class="section-label">YOUR CHRONICLES</p>
+            <p class="section-label">YOUR CONVERSATIONS</p>
 
             <div class="chat-history" id="chatHistory">
 
                 <div class="empty-history">
+
                     <i class="fa-regular fa-bookmark"></i>
-                    <p>Your chronicles will appear here.</p>
+
+                    <p>Your conversations will appear here.</p>
+
                 </div>
 
             </div>
 
         </div>
+
+
+        <!-- Sidebar Footer -->
 
         <div class="sidebar-footer">
 
             <div class="footer-divider"></div>
 
             <div class="footer-info">
-                <i class="fa-solid fa-book-open"></i>
+
+                <i class="fa-solid fa-shield-halved"></i>
 
                 <div>
-                    <p>THE RED BOOK</p>
-                    <span>An archive of Middle-earth</span>
+                    <p>HR POLICY CENTRE</p>
+                    <span>Nexora employee knowledge base</span>
                 </div>
+
             </div>
 
             <div class="version">
-                MIDDLE-EARTH AI · VERSION 1.0
+                NEXORA HR ASSISTANT · VERSION 1.0
             </div>
 
         </div>
@@ -90,32 +125,48 @@
     </aside>
 
 
-    <!-- MAIN CONTENT -->
+    <!-- =====================================
+         MAIN CONTENT
+    ====================================== -->
+
     <main class="main-content">
 
-        <!-- TOP NAVIGATION -->
+
+        <!-- TOPBAR -->
+
         <header class="topbar">
 
             <div class="topbar-left">
 
                 <button class="icon-button menu-button"
-                        id="openSidebar">
+                        id="openSidebar"
+                        aria-label="Open sidebar">
+
                     <i class="fa-solid fa-bars"></i>
+
                 </button>
 
                 <div class="breadcrumb">
-                    <span>THE ARCHIVES</span>
+
+                    <span>KNOWLEDGE HUB</span>
+
                     <i class="fa-solid fa-chevron-right"></i>
-                    <span class="active">MIDDLE-EARTH</span>
+
+                    <span class="active">HR POLICIES</span>
+
                 </div>
 
             </div>
 
+
             <div class="topbar-right">
 
                 <div class="system-status">
+
                     <span class="status-dot"></span>
-                    <span>ARCHIVE ONLINE</span>
+
+                    <span>ASSISTANT ONLINE</span>
+
                 </div>
 
             </div>
@@ -123,149 +174,211 @@
         </header>
 
 
-        <!-- CHAT AREA -->
+        <!-- =====================================
+             CHAT AREA
+        ====================================== -->
+
         <section class="chat-container">
+
+
+            <!-- WELCOME SCREEN -->
 
             <div class="welcome-screen" id="welcomeScreen">
 
                 <div class="welcome-emblem">
+
                     <div class="emblem-ring">
-                        <i class="fa-solid fa-ring"></i>
+                        <i class="fa-solid fa-building"></i>
                     </div>
+
                 </div>
+
 
                 <p class="eyebrow">
-                    A JOURNEY THROUGH THE AGES
+                    NEXORA TECHNOLOGIES PRIVATE LIMITED
                 </p>
+
 
                 <h1>
-                    The World of <span>Middle-earth</span>
+                    Your Workplace,<br>
+                    <span>Your Answers.</span>
                 </h1>
 
+
                 <p class="welcome-description">
-                    From the ancient days of the First Age to the
-                    fall of Sauron, explore the histories, peoples,
-                    kingdoms and mysteries of Tolkien's legendarium.
+
+                    Welcome to the Nexora HR Policy Assistant.
+                    Ask questions about company policies, leave and
+                    attendance, compensation, performance management,
+                    workplace conduct and employee benefits.
+
+                    Get clear answers grounded in the official
+                    Nexora HR policy documents.
+
                 </p>
 
+
+                <!-- Suggested Questions -->
+
                 <div class="suggestion-heading">
-                    <span>BEGIN YOUR JOURNEY</span>
+
+                    <span>EXPLORE HR POLICIES</span>
+
                     <div></div>
+
                 </div>
+
 
                 <div class="suggestion-grid">
 
-                    <button class="suggestion-card"
-                            data-question="Explain the history of all the Ages of Middle-earth.">
 
-                        <i class="fa-solid fa-hourglass-half"></i>
+                    <!-- Leave Policy -->
+
+                    <button class="suggestion-card"
+                            data-question="Explain the leave policy at Nexora, including annual leave, sick leave and eligibility.">
+
+                        <i class="fa-solid fa-calendar-check"></i>
 
                         <div>
-                            <h3>The Ages</h3>
-                            <p>Explore the history of Middle-earth.</p>
+                            <h3>Leave & Attendance</h3>
+                            <p>Understand leave types and attendance rules.</p>
                         </div>
 
                         <i class="fa-solid fa-arrow-up-right-from-square arrow"></i>
+
                     </button>
 
 
-                    <button class="suggestion-card"
-                            data-question="Tell me about Morgoth and his role in the First Age.">
+                    <!-- Remote Work -->
 
-                        <i class="fa-solid fa-fire"></i>
+                    <button class="suggestion-card"
+                            data-question="What is Nexora's remote work and hybrid work policy?">
+
+                        <i class="fa-solid fa-house-laptop"></i>
 
                         <div>
-                            <h3>The Dark Lords</h3>
-                            <p>Morgoth, Sauron and their legacy.</p>
+                            <h3>Remote Work</h3>
+                            <p>Explore hybrid work arrangements.</p>
                         </div>
 
                         <i class="fa-solid fa-arrow-up-right-from-square arrow"></i>
+
                     </button>
 
 
-                    <button class="suggestion-card"
-                            data-question="Explain the history of the Elves, their kingdoms and their major characters.">
+                    <!-- Compensation -->
 
-                        <i class="fa-solid fa-leaf"></i>
+                    <button class="suggestion-card"
+                            data-question="Explain Nexora's compensation, salary revision and bonus policies.">
+
+                        <i class="fa-solid fa-wallet"></i>
 
                         <div>
-                            <h3>The Elven Realms</h3>
-                            <p>Discover the Firstborn of Ilúvatar.</p>
+                            <h3>Compensation</h3>
+                            <p>Learn about salary and compensation policies.</p>
                         </div>
 
                         <i class="fa-solid fa-arrow-up-right-from-square arrow"></i>
+
                     </button>
 
 
-                    <button class="suggestion-card"
-                            data-question="Explain the creation and history of the Rings of Power.">
+                    <!-- Workplace Safety -->
 
-                        <i class="fa-solid fa-ring"></i>
+                    <button class="suggestion-card"
+                            data-question="What is Nexora's anti-harassment policy and how can employees report incidents?">
+
+                        <i class="fa-solid fa-shield-halved"></i>
 
                         <div>
-                            <h3>The Rings of Power</h3>
-                            <p>Uncover the history of the Rings.</p>
+                            <h3>Workplace Safety</h3>
+                            <p>Understand employee protection and reporting.</p>
                         </div>
 
                         <i class="fa-solid fa-arrow-up-right-from-square arrow"></i>
+
                     </button>
+
 
                 </div>
 
+
+                <!-- Welcome Quote -->
+
                 <div class="welcome-quote">
-                    "Not all those who wander are lost."
-                    <span>— J.R.R. Tolkien</span>
+
+                    "A great workplace begins with clarity, trust and respect."
+
+                    <span>— NEXORA TECHNOLOGIES</span>
+
                 </div>
 
             </div>
 
 
-            <!-- MESSAGES -->
+            <!-- =====================================
+                 MESSAGES
+            ====================================== -->
+
             <div class="messages-container"
                  id="messagesContainer">
 
             </div>
 
 
-            <!-- LOADING INDICATOR -->
+            <!-- =====================================
+                 LOADING INDICATOR
+            ====================================== -->
+
             <div class="loading-container hidden"
                  id="loadingIndicator">
 
                 <div class="loading-avatar">
-                    <i class="fa-solid fa-ring"></i>
+
+                    <i class="fa-solid fa-building"></i>
+
                 </div>
 
                 <div class="loading-content">
 
-                    <span>THE ARCHIVES ARE BEING SEARCHED</span>
+                    <span>SEARCHING NEXORA HR POLICIES</span>
 
                     <div class="loading-dots">
+
                         <span></span>
                         <span></span>
                         <span></span>
+
                     </div>
 
                 </div>
 
             </div>
 
+
         </section>
 
 
-        <!-- INPUT AREA -->
+        <!-- =====================================
+             INPUT AREA
+        ====================================== -->
+
         <footer class="chat-footer">
 
             <div class="input-wrapper">
 
                 <textarea
                     id="messageInput"
-                    placeholder="Ask the archives about Middle-earth..."
+                    placeholder="Ask anything about Nexora HR policies..."
                     rows="1"
+                    aria-label="Ask a question about HR policies"
                 ></textarea>
+
 
                 <button id="sendButton"
                         class="send-button"
-                        disabled>
+                        disabled
+                        aria-label="Send message">
 
                     <i class="fa-solid fa-arrow-up"></i>
 
@@ -273,17 +386,40 @@
 
             </div>
 
+
             <p class="input-disclaimer">
-                Middle-earth AI · Explore Tolkien's legendarium
+
+                Nexora HR Policy Assistant · Answers based on company policy documents
+
             </p>
 
         </footer>
+
 
     </main>
 
 </div>
 
+
+<!-- =====================================
+     JAVASCRIPT LIBRARIES
+====================================== -->
+
+<!-- Markdown Renderer -->
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+
+<!-- HTML Sanitizer -->
+
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+
+
+<!-- Application JavaScript -->
+
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 
+
 </body>
+
 </html>

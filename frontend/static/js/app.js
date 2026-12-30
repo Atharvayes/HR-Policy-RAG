@@ -1,22 +1,19 @@
-
-/* =========================================
-   MIDDLE-EARTH AI
-   FRONTEND APPLICATION
-   RAG INTEGRATED VERSION
-========================================= */
+/* =========================================================
+   NEXORA TECHNOLOGIES
+   HR POLICY ASSISTANT
+========================================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    // =====================================
+    // =====================================================
     // DOM ELEMENTS
-    // =====================================
+    // =====================================================
 
     const messageInput = document.getElementById("messageInput");
     const sendButton = document.getElementById("sendButton");
 
-    const welcomeScreen = document.getElementById("welcomeScreen");
     const messagesContainer = document.getElementById("messagesContainer");
-
+    const welcomeScreen = document.getElementById("welcomeScreen");
     const loadingIndicator = document.getElementById("loadingIndicator");
 
     const newChatButton = document.getElementById("newChatButton");
@@ -26,99 +23,592 @@ document.addEventListener("DOMContentLoaded", () => {
     const openSidebar = document.getElementById("openSidebar");
     const closeSidebar = document.getElementById("closeSidebar");
 
-
-    // =====================================
+    // =====================================================
     // APPLICATION STATE
-    // =====================================
+    // =====================================================
 
+    let conversationId = null;
     let conversations = [];
-    let activeConversationId = null;
     let isLoading = false;
 
+    // =====================================================
+    // MARKDOWN CONFIGURATION
+    // =====================================================
 
-    // =====================================
-    // CONVERSATION MANAGEMENT
-    // =====================================
+    if (typeof marked !== "undefined") {
 
-    function createConversation() {
+        marked.setOptions({
+            gfm: true,
+            breaks: true
+        });
 
-        const conversation = {
-
-            id: crypto.randomUUID(),
-
-            title: "New Conversation",
-
-            messages: [],
-
-            createdAt: new Date()
-
-        };
-
-        conversations.unshift(conversation);
-
-        activeConversationId = conversation.id;
-
-        renderHistory();
-        renderMessages();
-
-        return conversation;
     }
 
+    // =====================================================
+    // INITIALIZATION
+    // =====================================================
 
-    function getActiveConversation() {
+    initializeApplication();
+
+    function initializeApplication() {
+
+        renderChatHistory();
+        setupEventListeners();
+        adjustTextareaHeight();
+
+    }
+
+    // =====================================================
+    // EVENT LISTENERS
+    // =====================================================
+
+    function setupEventListeners() {
+
+        sendButton.addEventListener("click", sendMessage);
+
+        messageInput.addEventListener("input", () => {
+
+            updateSendButton();
+            adjustTextareaHeight();
+
+        });
+
+        messageInput.addEventListener("keydown", (event) => {
+
+            if (event.key === "Enter" && !event.shiftKey) {
+
+                event.preventDefault();
+                sendMessage();
+
+            }
+
+        });
+
+        newChatButton.addEventListener("click", createNewConversation);
+
+        openSidebar?.addEventListener("click", () => {
+
+            sidebar.classList.add("open");
+
+        });
+
+        closeSidebar?.addEventListener("click", () => {
+
+            sidebar.classList.remove("open");
+
+        });
+
+        document.querySelectorAll(".suggestion-card").forEach(card => {
+
+            card.addEventListener("click", () => {
+
+                const question = card.dataset.question;
+
+                if (question) {
+
+                    messageInput.value = question;
+                    updateSendButton();
+                    sendMessage();
+
+                }
+
+            });
+
+        });
+
+    }
+
+    // =====================================================
+    // TEXTAREA MANAGEMENT
+    // =====================================================
+
+    function adjustTextareaHeight() {
+
+        messageInput.style.height = "auto";
+
+        messageInput.style.height =
+            Math.min(messageInput.scrollHeight, 150) + "px";
+
+    }
+
+    function updateSendButton() {
+
+        sendButton.disabled =
+            !messageInput.value.trim() || isLoading;
+
+    }
+
+    // =====================================================
+    // SEND MESSAGE
+    // =====================================================
+
+    async function sendMessage() {
+
+        const message = messageInput.value.trim();
+
+        if (!message || isLoading) {
+            return;
+        }
+
+        if (!conversationId) {
+
+            conversationId = generateConversationId();
+
+            conversations.unshift({
+                id: conversationId,
+                title: message.substring(0, 45),
+                messages: [],
+                createdAt: new Date()
+            });
+
+            renderChatHistory();
+
+        }
+
+        // Hide welcome screen
+
+        welcomeScreen.classList.add("hidden");
+
+        // Display user message
+
+        appendUserMessage(message);
+
+        // Store user message
+
+        const currentConversation = getCurrentConversation();
+
+        if (currentConversation) {
+
+            currentConversation.messages.push({
+                role: "user",
+                content: message
+            });
+
+        }
+
+        // Clear input
+
+        messageInput.value = "";
+        adjustTextareaHeight();
+        updateSendButton();
+
+        // Show loading indicator
+
+        setLoading(true);
+
+        try {
+
+            const response = await fetch("/api/chat", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    message: message,
+                    conversation_id: conversationId
+
+                })
+
+            });
+
+            if (!response.ok) {
+
+                throw new Error(
+                    `Server error: ${response.status}`
+                );
+
+            }
+
+            const data = await response.json();
+
+            /*
+             * Expected response:
+             *
+             * {
+             *   answer: "...",
+             *   citations: [...],
+             *   conversation_id: "..."
+             * }
+             */
+
+            const answer =
+                data.answer ||
+                data.response ||
+                data.message ||
+                "I couldn't generate a response.";
+
+            const citations =
+                data.citations || [];
+
+            if (data.conversation_id) {
+
+                conversationId = data.conversation_id;
+
+            }
+
+            // Display assistant response
+
+            appendAssistantMessage(answer, citations);
+
+            // Store assistant response
+
+            if (currentConversation) {
+
+                currentConversation.messages.push({
+
+                    role: "assistant",
+                    content: answer,
+                    citations: citations
+
+                });
+
+            }
+
+            renderChatHistory();
+
+        }
+
+        catch (error) {
+
+            console.error("Chat error:", error);
+
+            appendAssistantMessage(
+                "I encountered an error while processing your request. Please try again.",
+                []
+            );
+
+        }
+
+        finally {
+
+            setLoading(false);
+
+        }
+
+    }
+
+    // =====================================================
+    // USER MESSAGE
+    // =====================================================
+
+    function appendUserMessage(message) {
+
+        const messageElement = document.createElement("div");
+
+        messageElement.className = "message user-message";
+
+        const avatar = document.createElement("div");
+
+        avatar.className = "user-avatar";
+
+        avatar.innerHTML = '<i class="fa-solid fa-user"></i>';
+
+        const content = document.createElement("div");
+
+        content.className = "message-content";
+
+        const text = document.createElement("div");
+
+        text.className = "message-text";
+
+        // User input is inserted as text, not HTML.
+
+        text.textContent = message;
+
+        content.appendChild(text);
+
+        messageElement.appendChild(content);
+        messageElement.appendChild(avatar);
+
+        messagesContainer.appendChild(messageElement);
+
+        scrollToBottom();
+
+    }
+
+    // =====================================================
+    // ASSISTANT MESSAGE
+    // =====================================================
+
+    function appendAssistantMessage(answer, citations = []) {
+
+        const messageElement = document.createElement("div");
+
+        messageElement.className = "message assistant-message";
+
+        const avatar = document.createElement("div");
+
+        avatar.className = "assistant-avatar";
+
+        avatar.innerHTML =
+            '<i class="fa-solid fa-building"></i>';
+
+        const content = document.createElement("div");
+
+        content.className = "message-content";
+
+        const heading = document.createElement("div");
+
+        heading.className = "response-heading";
+
+        heading.textContent = "Nexora HR Assistant";
+
+        const response = document.createElement("div");
+
+        response.className = "markdown-content";
+
+        response.innerHTML = renderMarkdown(answer);
+
+        content.appendChild(heading);
+        content.appendChild(response);
+
+        // Add citations
+
+        if (citations.length > 0) {
+
+            const citationSection = createCitationSection(citations);
+
+            content.appendChild(citationSection);
+
+        }
+
+        messageElement.appendChild(avatar);
+        messageElement.appendChild(content);
+
+        messagesContainer.appendChild(messageElement);
+
+        scrollToBottom();
+
+    }
+
+    // =====================================================
+    // MARKDOWN RENDERING
+    // =====================================================
+
+    function renderMarkdown(content) {
+
+        if (typeof marked === "undefined") {
+
+            const safeText = document.createElement("div");
+
+            safeText.textContent = content;
+
+            return safeText.innerHTML;
+
+        }
+
+        const rawHTML = marked.parse(content || "");
+
+        if (typeof DOMPurify !== "undefined") {
+
+            return DOMPurify.sanitize(rawHTML);
+
+        }
+
+        // Safe fallback if the sanitizer is unavailable.
+
+        const safeText = document.createElement("div");
+
+        safeText.textContent = content || "";
+
+        return safeText.innerHTML;
+
+    }
+
+    // =====================================================
+    // CITATION SECTION
+    // =====================================================
+
+    function createCitationSection(citations) {
+
+        const container = document.createElement("div");
+
+        container.className = "citations-container";
+
+        const heading = document.createElement("div");
+
+        heading.className = "citations-heading";
+
+        heading.innerHTML =
+            '<i class="fa-solid fa-book-open"></i> SOURCE DOCUMENTS';
+
+        container.appendChild(heading);
+
+        const citationList = document.createElement("div");
+
+        citationList.className = "citation-list";
+
+        citations.forEach((citation, index) => {
+
+            const card = document.createElement("div");
+
+            card.className = "quote-card";
+
+            // Support different citation object formats.
+
+            const source =
+                citation.source ||
+                citation.filename ||
+                citation.file ||
+                `Source ${index + 1}`;
+
+            const section =
+                citation.heading ||
+                citation.section ||
+                citation.section_name ||
+                "HR Policy";
+
+            const page =
+                citation.page ||
+                citation.page_number ||
+                null;
+
+            const quote =
+                citation.text ||
+                citation.content ||
+                citation.quote ||
+                "";
+
+            const sourceElement = document.createElement("div");
+
+            sourceElement.className = "citation-section-name";
+
+            sourceElement.textContent = source;
+
+            const sectionElement = document.createElement("div");
+
+            sectionElement.className = "citation-markdown";
+
+            sectionElement.textContent = section;
+
+            card.appendChild(sourceElement);
+            card.appendChild(sectionElement);
+
+            if (quote) {
+
+                const quoteElement = document.createElement("div");
+
+                quoteElement.className = "citation-markdown";
+
+                quoteElement.textContent = quote;
+
+                card.appendChild(quoteElement);
+
+            }
+
+            if (page !== null) {
+
+                const pageElement = document.createElement("span");
+
+                pageElement.className = "citation-page";
+
+                pageElement.textContent = `Page: ${page}`;
+
+                card.appendChild(pageElement);
+
+            }
+
+            citationList.appendChild(card);
+
+        });
+
+        container.appendChild(citationList);
+
+        return container;
+
+    }
+
+    // =====================================================
+    // LOADING STATE
+    // =====================================================
+
+    function setLoading(state) {
+
+        isLoading = state;
+
+        loadingIndicator.classList.toggle("hidden", !state);
+
+        updateSendButton();
+
+        scrollToBottom();
+
+    }
+
+    // =====================================================
+    // CONVERSATION MANAGEMENT
+    // =====================================================
+
+    function generateConversationId() {
+
+        if (
+            typeof crypto !== "undefined" &&
+            typeof crypto.randomUUID === "function"
+        ) {
+
+            return crypto.randomUUID();
+
+        }
+
+        return "conversation-" +
+            Date.now() +
+            "-" +
+            Math.random().toString(36).substring(2, 10);
+
+    }
+
+    function getCurrentConversation() {
 
         return conversations.find(
-            conversation =>
-                conversation.id === activeConversationId
+            conversation => conversation.id === conversationId
         );
+
     }
 
+    function createNewConversation() {
 
-    function switchConversation(id) {
+        conversationId = null;
 
-        if (isLoading) return;
+        messagesContainer.innerHTML = "";
 
-        activeConversationId = id;
-
-        renderHistory();
-        renderMessages();
-
-        closeMobileSidebar();
-    }
-
-
-    function resetConversation() {
-
-        if (isLoading) return;
-
-        createConversation();
+        welcomeScreen.classList.remove("hidden");
 
         messageInput.value = "";
 
-        autoResizeInput();
+        adjustTextareaHeight();
 
-        messageInput.focus();
+        updateSendButton();
+
+        sidebar.classList.remove("open");
+
     }
 
-
-    // =====================================
+    // =====================================================
     // CHAT HISTORY
-    // =====================================
+    // =====================================================
 
-    function renderHistory() {
+    function renderChatHistory() {
 
         chatHistory.innerHTML = "";
 
         if (conversations.length === 0) {
 
-            chatHistory.innerHTML = `
-                <div class="empty-history">
-                    <i class="fa-regular fa-bookmark"></i>
-                    <p>Your chronicles will appear here.</p>
-                </div>
+            const empty = document.createElement("div");
+
+            empty.className = "empty-history";
+
+            empty.innerHTML = `
+                <i class="fa-regular fa-bookmark"></i>
+                <p>Your conversations will appear here.</p>
             `;
 
+            chatHistory.appendChild(empty);
+
             return;
+
         }
 
         conversations.forEach(conversation => {
@@ -127,24 +617,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
             item.className = "history-item";
 
-            if (conversation.id === activeConversationId) {
-                item.classList.add("active");
+            if (conversation.id === conversationId) {
+
+                item.style.background = "var(--bg-hover)";
+                item.style.color = "var(--accent)";
+
             }
 
-            const icon = document.createElement("i");
+            item.textContent = conversation.title;
 
-            icon.className = "fa-regular fa-message";
-
-            const title = document.createElement("span");
-
-            title.textContent = conversation.title;
-
-            item.appendChild(icon);
-            item.appendChild(title);
+            item.title = conversation.title;
 
             item.addEventListener("click", () => {
 
-                switchConversation(conversation.id);
+                loadConversation(conversation.id);
 
             });
 
@@ -154,658 +640,75 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+    // =====================================================
+    // LOAD CONVERSATION
+    // =====================================================
 
-    // =====================================
-    // MESSAGE RENDERING
-    // =====================================
+    function loadConversation(id) {
 
-    function renderMessages() {
+        const conversation = conversations.find(
+            item => item.id === id
+        );
 
-        const conversation = getActiveConversation();
-
-        messagesContainer.innerHTML = "";
-
-        if (!conversation || conversation.messages.length === 0) {
-
-            welcomeScreen.classList.remove("hidden");
-
+        if (!conversation) {
             return;
         }
+
+        if (isLoading) {
+            return;
+        }
+
+        conversationId = id;
+
+        messagesContainer.innerHTML = "";
 
         welcomeScreen.classList.add("hidden");
 
         conversation.messages.forEach(message => {
 
-            appendMessageToDOM(message);
+            if (message.role === "user") {
+
+                appendUserMessage(message.content);
+
+            }
+
+            else if (message.role === "assistant") {
+
+                appendAssistantMessage(
+                    message.content,
+                    message.citations || []
+                );
+
+            }
 
         });
 
-        scrollToBottom();
-    }
-
-
-function appendMessageToDOM(message) {
-    const messageElement = document.createElement("div");
-    messageElement.className = `message ${message.role}-message`;
-
-    if (message.role === "user") {
-        const content = document.createElement("div");
-        content.className = "message-content";
-        content.textContent = message.content;
-        messageElement.appendChild(content);
-    } else {
-        const avatar = document.createElement("div");
-        avatar.className = "assistant-avatar";
-        avatar.innerHTML = '<i class="fa-solid fa-book-open"></i>';
-
-        const content = document.createElement("div");
-        content.className = "message-content";
-
-        const response = message.content;
-
-        // Structured RAG response
-        if (typeof response === "object" && response !== null) {
-            renderStructuredResponse(content, response);
-        } else {
-            const answer = document.createElement("p");
-            answer.textContent = response;
-            content.appendChild(answer);
-        }
-
-        messageElement.appendChild(avatar);
-        messageElement.appendChild(content);
-    }
-
-    messagesContainer.appendChild(messageElement);
-}
-
-
-
-function renderStructuredResponse(container, response) {
-
-    // ANSWER
-    const answerSection = document.createElement("div");
-    answerSection.className = "response-section";
-
-    const answerHeading = document.createElement("h3");
-    answerHeading.textContent = "Answer";
-
-    const answerText = document.createElement("p");
-    answerText.textContent = response.direct_answer || "";
-
-    answerSection.appendChild(answerHeading);
-    answerSection.appendChild(answerText);
-
-    container.appendChild(answerSection);
-
-
-    // DIRECT QUOTES
-    const quotesSection = document.createElement("div");
-    quotesSection.className = "response-section";
-
-    const quotesHeading = document.createElement("h3");
-    quotesHeading.textContent = "Direct Quotes";
-
-    quotesSection.appendChild(quotesHeading);
-
-    const evidence = response.evidence || [];
-
-    if (evidence.length === 0) {
-        const empty = document.createElement("p");
-        empty.textContent = "No direct quotations found.";
-        quotesSection.appendChild(empty);
-    }
-
-    evidence.forEach(item => {
-        const quoteCard = document.createElement("div");
-        quoteCard.className = "quote-card";
-
-        const quote = document.createElement("blockquote");
-        quote.textContent = `"${item.quote || ""}"`;
-
-        const source = document.createElement("div");
-        source.className = "quote-source";
-
-        source.textContent =
-            `${item.source || "Unknown source"} · ${item.section || "Section unavailable"}`;
-
-        quoteCard.appendChild(quote);
-        quoteCard.appendChild(source);
-
-        quotesSection.appendChild(quoteCard);
-    });
-
-    container.appendChild(quotesSection);
-}
-
-
-    // function appendMessageToDOM(message) {
-
-    //     const messageElement = document.createElement("div");
-
-    //     messageElement.className = `message ${message.role}`;
-
-
-    //     // =================================
-    //     // ASSISTANT MESSAGE
-    //     // =================================
-
-    //     if (message.role === "assistant") {
-
-    //         const avatar = document.createElement("div");
-
-    //         avatar.className = "message-avatar";
-
-    //         const icon = document.createElement("i");
-
-    //         icon.className = "fa-solid fa-ring";
-
-    //         avatar.appendChild(icon);
-
-
-    //         const content = document.createElement("div");
-
-    //         content.className = "message-content";
-
-
-    //         const name = document.createElement("div");
-
-    //         name.className = "message-name";
-
-    //         name.textContent = "MIDDLE-EARTH AI";
-
-
-    //         const text = document.createElement("div");
-
-    //         text.className = "message-text";
-
-    //         // Safely render response as plain text
-
-    //         text.textContent = message.content;
-
-
-    //         content.appendChild(name);
-    //         content.appendChild(text);
-
-
-    //         // =================================
-    //         // CITATIONS
-    //         // =================================
-
-    //         if (
-    //             Array.isArray(message.citations) &&
-    //             message.citations.length > 0
-    //         ) {
-
-    //             const sourceContainer =
-    //                 document.createElement("div");
-
-    //             sourceContainer.className = "source-container";
-
-
-    //             const heading = document.createElement("div");
-
-    //             heading.className = "source-heading";
-
-    //             heading.textContent = "ARCHIVE REFERENCES";
-
-    //             sourceContainer.appendChild(heading);
-
-
-    //             message.citations.forEach(citation => {
-
-    //                 const source = document.createElement("div");
-
-    //                 source.className = "source-item";
-
-
-    //                 const sourceIcon = document.createElement("i");
-
-    //                 sourceIcon.className = "fa-solid fa-book";
-
-
-    //                 const label = document.createElement("span");
-
-    //                 let sourceName = "Middle-earth Archive";
-
-    //                 let page = null;
-
-
-    //                 if (typeof citation === "string") {
-
-    //                     sourceName = citation;
-
-    //                 } else if (
-    //                     citation &&
-    //                     typeof citation === "object"
-    //                 ) {
-
-    //                     sourceName =
-    //                         citation.source ||
-    //                         citation.filename ||
-    //                         citation.file_name ||
-    //                         citation.document ||
-    //                         citation.title ||
-    //                         sourceName;
-
-    //                     page = citation.page;
-    //                 }
-
-
-    //                 label.textContent = page
-    //                     ? `${sourceName} · Page ${page}`
-    //                     : sourceName;
-
-
-    //                 source.appendChild(sourceIcon);
-
-    //                 source.appendChild(label);
-
-    //                 sourceContainer.appendChild(source);
-
-    //             });
-
-
-    //             content.appendChild(sourceContainer);
-
-    //         }
-
-
-    //         messageElement.appendChild(avatar);
-
-    //         messageElement.appendChild(content);
-
-    //     }
-
-
-    //     // =================================
-    //     // USER MESSAGE
-    //     // =================================
-
-    //     else {
-
-    //         const content = document.createElement("div");
-
-    //         content.className = "message-content";
-
-
-    //         const text = document.createElement("div");
-
-    //         text.className = "message-text";
-
-    //         text.textContent = message.content;
-
-
-    //         content.appendChild(text);
-
-    //         messageElement.appendChild(content);
-
-    //     }
-
-
-    //     messagesContainer.appendChild(messageElement);
-    // }
-
-
-    // =====================================
-    // ADD MESSAGE
-    // =====================================
-
-    function addMessage(role, content, citations = []) {
-
-        const conversation = getActiveConversation();
-
-        if (!conversation) return;
-
-
-        const message = {
-
-            role: role,
-
-            content: content,
-
-            citations: citations,
-
-            timestamp: new Date()
-
-        };
-
-
-        conversation.messages.push(message);
-
-
-        // Generate conversation title
-
-        if (
-            role === "user" &&
-            conversation.title === "New Conversation"
-        ) {
-
-            conversation.title =
-                content.length > 35
-                    ? content.substring(0, 35) + "..."
-                    : content;
-
-            renderHistory();
-
-        }
-
-
-        welcomeScreen.classList.add("hidden");
-
-        appendMessageToDOM(message);
-
-        scrollToBottom();
-    }
-
-
-    // =====================================
-    // LOADING INDICATOR
-    // =====================================
-
-    function showLoading() {
-
-        loadingIndicator.classList.remove("hidden");
-
-        scrollToBottom();
-    }
-
-
-    function hideLoading() {
-
-        loadingIndicator.classList.add("hidden");
-    }
-
-
-    // =====================================
-    // RAG API INTEGRATION
-    // =====================================
-
-    async function callRAGAPI(question, conversationId) {
-
-        const response = await fetch("/api/chat", {
-
-            method: "POST",
-
-            headers: {
-
-                "Content-Type": "application/json"
-
-            },
-
-            body: JSON.stringify({
-
-                message: question,
-
-                conversation_id: conversationId
-
-            })
-
-        });
-
-
-        const data = await response.json();
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.error || "The RAG engine failed."
-            );
-
-        }
-
-
-        if (!data.answer) {
-
-            throw new Error(
-                "The RAG engine returned an empty response."
-            );
-
-        }
-
-
-        return data;
-    }
-
-
-    // =====================================
-    // SEND MESSAGE
-    // =====================================
-
-    async function sendMessage() {
-
-        const question = messageInput.value.trim();
-
-        if (!question || isLoading) return;
-
-
-        // Create conversation if necessary
-
-        if (!activeConversationId) {
-
-            createConversation();
-
-        }
-
-
-        const conversationId = activeConversationId;
-
-
-        // Update UI state
-
-        isLoading = true;
-
-        sendButton.disabled = true;
-
-        messageInput.disabled = true;
-
-
-        // Render user message
-
-        addMessage("user", question);
-
-
-        messageInput.value = "";
-
-        autoResizeInput();
-
-
-        // Show animated loading
-
-        showLoading();
-
-
-        try {
-
-            // Call actual Flask + RAG backend
-
-            const data = await callRAGAPI(
-                question,
-                conversationId
-            );
-
-
-            // Hide loading indicator
-
-            hideLoading();
-
-
-            // Render generated answer and citations
-
-            addMessage(
-
-                "assistant",
-
-                data.answer,
-
-                data.citations || []
-
-            );
-
-
-            console.log(
-                "RAG response metadata:",
-                data.metadata
-            );
-
-
-        } catch (error) {
-
-            console.error("RAG API Error:", error);
-
-
-            hideLoading();
-
-
-            addMessage(
-
-                "assistant",
-
-                "The archives encountered an error while processing your question.\n\n" +
-                error.message
-
-            );
-
-        } finally {
-
-            isLoading = false;
-
-            messageInput.disabled = false;
-
-            sendButton.disabled =
-                !messageInput.value.trim();
-
-            messageInput.focus();
-
-        }
-
-    }
-
-
-    // =====================================
-    // INPUT MANAGEMENT
-    // =====================================
-
-    function autoResizeInput() {
-
-        messageInput.style.height = "auto";
-
-        messageInput.style.height =
-            Math.min(messageInput.scrollHeight, 150) + "px";
-
-    }
-
-
-    messageInput.addEventListener("input", () => {
-
-        autoResizeInput();
-
-        sendButton.disabled =
-            !messageInput.value.trim() || isLoading;
-
-    });
-
-
-    messageInput.addEventListener("keydown", event => {
-
-        if (
-            event.key === "Enter" &&
-            !event.shiftKey
-        ) {
-
-            event.preventDefault();
-
-            sendMessage();
-
-        }
-
-    });
-
-
-    sendButton.addEventListener("click", sendMessage);
-
-
-    // =====================================
-    // SUGGESTED QUESTIONS
-    // =====================================
-
-    document.querySelectorAll(".suggestion-card").forEach(card => {
-
-        card.addEventListener("click", () => {
-
-            if (isLoading) return;
-
-            const question = card.dataset.question;
-
-            messageInput.value = question;
-
-            sendMessage();
-
-        });
-
-    });
-
-
-    // =====================================
-    // NEW CONVERSATION
-    // =====================================
-
-    newChatButton.addEventListener("click", resetConversation);
-
-
-    // =====================================
-    // MOBILE SIDEBAR
-    // =====================================
-
-    openSidebar.addEventListener("click", () => {
-
-        sidebar.classList.add("open");
-
-    });
-
-
-    closeSidebar.addEventListener("click", closeMobileSidebar);
-
-
-    function closeMobileSidebar() {
+        renderChatHistory();
 
         sidebar.classList.remove("open");
 
     }
 
-
-    // =====================================
+    // =====================================================
     // SCROLL MANAGEMENT
-    // =====================================
+    // =====================================================
 
     function scrollToBottom() {
 
-        const chatContainer =
-            document.querySelector(".chat-container");
-
         requestAnimationFrame(() => {
 
-            chatContainer.scrollTop =
-                chatContainer.scrollHeight;
+            const chatContainer =
+                document.querySelector(".chat-container");
+
+            if (chatContainer) {
+
+                chatContainer.scrollTop =
+                    chatContainer.scrollHeight;
+
+            }
 
         });
 
     }
-
-
-    // =====================================
-    // INITIALIZE APPLICATION
-    // =====================================
-
-    createConversation();
-
-    console.log(
-        "Middle-earth AI initialized successfully."
-    );
-
-    console.log(
-        "RAG API endpoint: /api/chat"
-    );
 
 });
