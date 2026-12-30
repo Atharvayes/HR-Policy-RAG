@@ -55,3 +55,46 @@ class GroqLLMClient:
                 "total_tokens": response.usage.total_tokens
             }
         }
+
+    def rewrite_query(self, original_query):
+
+        system_prompt = """
+        You are a query optimization assistant for an
+        enterprise HR Policy Retrieval-Augmented Generation system.
+
+        Your task is to restructure employee questions into
+        clear, precise, standalone search queries.
+
+        Instructions:
+
+        1. Preserve the original intent of the question.
+        2. Identify relevant HR terminology.
+        3. Remove unnecessary conversational language.
+        4. Resolve ambiguity only when sufficient context exists.
+        5. Never introduce assumptions or additional facts.
+        6. Preserve dates, names, conditions, and negations.
+        7. Do not answer the question.
+        8. Return only the rewritten query.
+
+        The rewritten query must be optimized for
+        hybrid retrieval using vector search and BM25.
+        """
+
+        try:
+            result = self.generate(
+                system_prompt=system_prompt,
+                user_prompt=original_query,
+                temperature=0.0,
+                max_tokens=256
+            )
+
+            rewritten_query = result["answer"].strip()
+
+            if not rewritten_query:
+                return original_query
+
+            return rewritten_query
+
+        except Exception as e:
+            print(f"Query rewriting failed: {e}")
+            return original_query
